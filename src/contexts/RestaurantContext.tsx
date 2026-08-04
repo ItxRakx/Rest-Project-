@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
   Table,
   Waiter,
@@ -9,15 +9,7 @@ import {
   TimelineEvent,
   SpatialObject,
 } from '../types';
-import {
-  generateTables,
-  generateWaiters,
-  generateCameras,
-  generateAlerts,
-  generateOrders,
-  generateTimeline,
-  calculateMetrics,
-} from '../data/mockData';
+import { api } from '../lib/api';
 
 interface RestaurantContextType {
   tables: Table[];
@@ -37,8 +29,12 @@ interface RestaurantContextType {
   setSelectedWaiter: (waiter: Waiter | null) => void;
   liveMode: boolean;
   setLiveMode: (mode: boolean) => void;
-  updateTableStatus: (tableId: number, status: Table['status']) => void;
-  addTimelineEvent: (event: Omit<TimelineEvent, 'id' | 'timestamp'>) => void;
+  updateTableStatus: (
+    tableId: number,
+    status: Table['status'],
+    updates?: Partial<Pick<Table, 'customerId' | 'detectedTime' | 'seatedTime' | 'occupancyTime'>>
+  ) => void;
+  addTimelineEvent: (event: Omit<TimelineEvent, 'id' | 'timestamp'> & { timestamp?: Date }) => void;
   spatialData: SpatialObject[];
   updateSpatialData: (objects: SpatialObject[]) => void;
   homographyMatrix: number[][] | null;
@@ -48,6 +44,9 @@ interface RestaurantContextType {
 const RestaurantContext = createContext<RestaurantContextType | undefined>(
   undefined
 );
+
+const tableMatches = (left: Table | null, right: Table) =>
+  left ? left.id === right.id : false;
 
 export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -81,52 +80,68 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({
     currentOccupancy: 0,
   });
 
-  useEffect(() => {
-    const initialTables = generateTables();
-    setTables(initialTables);
-    setWaiters(generateWaiters());
-    setCameras(generateCameras());
-    setAlerts(generateAlerts());
-    setOrders(generateOrders());
-    setTimeline(generateTimeline());
-    setSelectedCamera(generateCameras()[0]);
+  const refreshData = useCallback(async () => {
+    const [
+      tablesData,
+      waitersData,
+      camerasData,
+      alertsData,
+      ordersData,
+      timelineData,
+      metricsData
+    ] = await Promise.all([
+      api.getTables([]),
+      api.getStaff([]),
+      api.getCameras([]),
+      api.getAlerts([]),
+      api.getOrders([]),
+      api.getTimeline([]),
+      api.getMetrics({
+        totalTables: 0,
+        occupiedTables: 0,
+        availableTables: 0,
+        averageOccupancyTime: 0,
+        averageServiceTime: 0,
+        averageWaitTime: 0,
+        slaCompliance: 0,
+        activeWaiters: 0,
+        ordersInQueue: 0,
+        ordersDelayed: 0,
+        totalCapacity: 0,
+        currentOccupancy: 0,
+      })
+    ]);
+
+    setTables(tablesData);
+    setWaiters(waitersData);
+    setCameras(camerasData);
+    setAlerts(alertsData);
+    setOrders(ordersData);
+    setTimeline(timelineData);
+    setMetrics(metricsData);
+    setSelectedCamera((currentCamera) => currentCamera || camerasData[0] || null);
+    setSelectedTable((currentTable) =>
+      tablesData.find((table) => tableMatches(currentTable, table)) || currentTable
+    );
   }, []);
 
   useEffect(() => {
-    const newMetrics = calculateMetrics(tables, orders, waiters);
-    setMetrics(newMetrics);
-  }, [tables, orders, waiters]);
+    refreshData();
+  }, [refreshData]);
 
-  // Alert Integration: Check for delayed tables with no movement
   useEffect(() => {
     if (!liveMode) return;
-    
-    // Simulate checking spatial data against delayed tables
-    // In a real app, we would check if any spatial object is near the table coordinates
-    const delayedTables = tables.filter(t => t.status === 'delayed');
-    
-    delayedTables.forEach(table => {
-      // Mock logic: randomly decide if there's no movement near a delayed table
-      if (Math.random() > 0.8) {
-        const existingAlert = alerts.find(a => a.resourceId === table.id.toString() && a.type === 'critical_event');
-        if (!existingAlert) {
-           const newAlert: Alert = {
-             id: `alert-cv-${Date.now()}-${table.id}`,
-             type: 'critical_event',
-             severity: 'critical',
-             message: `No movement detected at Delayed Table ${table.number}`,
-             timestamp: new Date(),
-             resourceId: table.id.toString(),
-             resourceType: 'table',
-             resolved: false
-           };
-           setAlerts(prev => [newAlert, ...prev]);
-        }
-      }
-    });
 
-  }, [tables, spatialData, liveMode]); // Dependency on spatialData ensures we check when data updates
+    const refreshInterval = setInterval(() => {
+      refreshData();
+    }, 5000);
 
+    return () => {
+      clearInterval(refreshInterval);
+    };
+  }, [liveMode, refreshData]);
+
+  // Keep the mock spatial data for now
   useEffect(() => {
     if (!liveMode) return;
 
@@ -171,40 +186,33 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({
       setSpatialData(newSpatialData);
     }, 100);
 
-    const interval = setInterval(() => {
-      setTables((prevTables) =>
-        prevTables.map((table) => {
-          const rand = Math.random();
-          if (rand > 0.95 && table.status === 'available') {
-            return { ...table, status: 'occupied' };
-          }
-          if (rand > 0.98 && table.status === 'occupied') {
-            return { ...table, status: 'in-progress' };
-          }
-          return table;
-        })
-      );
-    }, 5000);
-
     return () => {
-      clearInterval(interval);
       clearInterval(spatialInterval);
     };
   }, [liveMode]);
 
-  const updateTableStatus = (tableId: number, status: Table['status']) => {
+  const updateTableStatus = (
+    tableId: number,
+    status: Table['status'],
+    updates: Partial<Pick<Table, 'customerId' | 'detectedTime' | 'seatedTime' | 'occupancyTime'>> = {}
+  ) => {
     setTables((prevTables) =>
       prevTables.map((table) =>
-        table.id === tableId ? { ...table, status } : table
+        table.id === tableId ? { ...table, status, ...updates } : table
       )
+    );
+    setSelectedTable((prevTable) =>
+      prevTable && prevTable.id === tableId
+        ? { ...prevTable, status, ...updates }
+        : prevTable
     );
   };
 
-  const addTimelineEvent = (event: Omit<TimelineEvent, 'id' | 'timestamp'>) => {
+  const addTimelineEvent = (event: Omit<TimelineEvent, 'id' | 'timestamp'> & { timestamp?: Date }) => {
     const newEvent: TimelineEvent = {
       ...event,
       id: `evt-${Date.now()}`,
-      timestamp: new Date(),
+      timestamp: event.timestamp || new Date(),
     };
     setTimeline((prev) => [newEvent, ...prev]);
   };

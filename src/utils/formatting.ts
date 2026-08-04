@@ -1,25 +1,34 @@
-export const formatTime = (date: Date): string => {
-  return date.toLocaleTimeString('en-US', {
+// Helper to convert any date-like value to Date object
+const toDate = (date: Date | string): Date => {
+  if (date instanceof Date) return date;
+  return new Date(date);
+};
+
+export const formatTime = (date: Date | string): string => {
+  const d = toDate(date);
+  return d.toLocaleTimeString('en-US', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
   });
 };
 
-export const formatDate = (date: Date): string => {
-  return date.toLocaleDateString('en-US', {
+export const formatDate = (date: Date | string): string => {
+  const d = toDate(date);
+  return d.toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
   });
 };
 
-export const formatDateTime = (date: Date): string => {
+export const formatDateTime = (date: Date | string): string => {
   return `${formatDate(date)} ${formatTime(date)}`;
 };
 
-export const getTimeAgo = (date: Date): string => {
-  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+export const getTimeAgo = (date: Date | string): string => {
+  const d = toDate(date);
+  const seconds = Math.floor((Date.now() - d.getTime()) / 1000);
 
   if (seconds < 60) return `${seconds}s ago`;
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
@@ -28,9 +37,10 @@ export const getTimeAgo = (date: Date): string => {
   return formatDate(date);
 };
 
-export const getElapsedTime = (startDate: Date, endDate?: Date): string => {
-  const end = endDate || new Date();
-  const diff = Math.floor((end.getTime() - startDate.getTime()) / 1000);
+export const getElapsedTime = (startDate: Date | string, endDate?: Date | string): string => {
+  const start = toDate(startDate);
+  const end = endDate ? toDate(endDate) : new Date();
+  const diff = Math.floor((end.getTime() - start.getTime()) / 1000);
 
   const hours = Math.floor(diff / 3600);
   const minutes = Math.floor((diff % 3600) / 60);
@@ -49,6 +59,7 @@ export const getStatusColor = (
       return 'text-green-600';
     case 'occupied':
       return 'text-yellow-600';
+    case 'empty':
     case 'in-progress':
       return 'text-blue-600';
     case 'delayed':
@@ -66,6 +77,7 @@ export const getStatusBgColor = (
       return 'bg-green-100';
     case 'occupied':
       return 'bg-yellow-100';
+    case 'empty':
     case 'in-progress':
       return 'bg-blue-100';
     case 'delayed':
@@ -109,8 +121,10 @@ export const getTableStatusDisplay = (status: string): string => {
       return 'Available';
     case 'occupied':
       return 'Occupied - Waiting';
+    case 'empty':
+      return 'Empty';
     case 'in-progress':
-      return 'Order In Progress';
+      return 'Empty';
     case 'delayed':
       return 'Delayed';
     default:

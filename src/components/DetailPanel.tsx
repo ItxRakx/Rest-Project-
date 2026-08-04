@@ -14,6 +14,7 @@ import {
   Trash2 
 } from 'lucide-react';
 import { useRestaurant } from '../contexts/RestaurantContext';
+import { TimelineEvent } from '../types';
 import { formatDateTime, getTableStatusDisplay } from '../utils/formatting';
 import TimelineView from './TimelineView';
 
@@ -23,18 +24,35 @@ export const DetailPanel: React.FC = () => {
 
   if (!selectedTable) return null;
 
+  const generateCustomerId = () =>
+    `CUST-${selectedTable.id}-${Date.now().toString().slice(-6)}`;
+
   const handleStatusUpdate = (type: string) => {
     if (!selectedTable) return;
 
     let newStatus = selectedTable.status;
     let description = '';
+    const tableUpdates: Parameters<typeof updateTableStatus>[2] = {};
+    let shouldAddTimelineEvent = type !== 'available';
 
     switch (type) {
       case 'customer_detected':
+        tableUpdates.customerId = selectedTable.customerId || generateCustomerId();
+        tableUpdates.detectedTime = selectedTable.detectedTime || new Date();
+        tableUpdates.occupancyTime = selectedTable.detectedTime
+          ? selectedTable.occupancyTime
+          : 0;
+        if (!selectedTable.detectedTime) {
+          tableUpdates.seatedTime = undefined;
+        }
         description = `Customers detected at Table ${selectedTable.number}`;
         break;
       case 'seated':
         newStatus = 'occupied';
+        tableUpdates.customerId = selectedTable.customerId || generateCustomerId();
+        tableUpdates.detectedTime = selectedTable.detectedTime || new Date();
+        tableUpdates.seatedTime = selectedTable.seatedTime || new Date();
+        tableUpdates.occupancyTime = selectedTable.occupancyTime || 1;
         description = `Party seated at Table ${selectedTable.number}`;
         break;
       case 'waiter_arrived':
@@ -55,82 +73,122 @@ export const DetailPanel: React.FC = () => {
         break;
       case 'available':
         newStatus = 'available';
+        tableUpdates.customerId = undefined;
+        tableUpdates.detectedTime = undefined;
+        tableUpdates.seatedTime = undefined;
+        tableUpdates.occupancyTime = undefined;
         description = `Table ${selectedTable.number} cleared`;
         break;
     }
 
-    if (newStatus !== selectedTable.status) {
-      updateTableStatus(selectedTable.id, newStatus);
+    if (newStatus !== selectedTable.status || Object.keys(tableUpdates).length > 0) {
+      updateTableStatus(selectedTable.id, newStatus, tableUpdates);
     }
 
-    if (type !== 'available') {
+    if (shouldAddTimelineEvent) {
+       const eventTimestamp =
+         type === 'customer_detected' && (tableUpdates.detectedTime || selectedTable.detectedTime)
+           ? tableUpdates.detectedTime || selectedTable.detectedTime
+           : undefined;
+
        addTimelineEvent({
          type: type as any,
          description,
-         durationFromPrevious: 0
+         ...(eventTimestamp ? { timestamp: eventTimestamp } : {}),
+         durationFromPrevious: type === 'customer_detected' ? undefined : 1,
+         tableId: selectedTable.id
        });
     }
   };
 
-  console.log('DetailPanel: Found selected table', selectedTable);
   const assignedWaiter = waiters.find((w) => w.id === selectedTable.waiterId);
   const tableOrder = orders.find((o) => o.id === selectedTable.orderId);
+  const tableTimeline = timeline
+    .filter((event) => event.tableId === undefined || event.tableId === selectedTable.id)
+    .reduce<TimelineEvent[]>((events, event) => {
+      const key = `${event.tableId ?? 'global'}-${event.type}-${event.timestamp.getTime()}`;
+      const existingIndex = events.findIndex(
+        (existingEvent) =>
+          `${existingEvent.tableId ?? 'global'}-${existingEvent.type}-${existingEvent.timestamp.getTime()}` === key
+      );
+
+      if (existingIndex === -1) {
+        events.push(event);
+      } else if (!String(event.id).startsWith('evt-')) {
+        events[existingIndex] = event;
+      }
+
+      return events;
+    }, []);
 
   return (
     <div 
-      className="fixed inset-0 bg-black bg-opacity-50 z-[9999] flex items-center justify-end"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#3c4043]/45 p-4 backdrop-blur-sm"
       onClick={() => setSelectedTable(null)}
     >
       <div
-        className="bg-white w-full max-w-xl h-full shadow-2xl flex flex-col animate-slide-in-right overflow-hidden"
+        className="flex max-h-[88dvh] w-full max-w-4xl animate-modal-in flex-col overflow-hidden rounded-lg border border-[#e8eaed] bg-white shadow-[0_16px_48px_rgba(60,64,67,0.24)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gradient-to-r from-blue-50 to-white">
-          <h2 className="text-lg font-bold text-gray-900">
-            Table {selectedTable.number} Details
-          </h2>
+        <div className="flex items-center justify-between border-b border-[#e8eaed] bg-white px-6 py-4">
+          <div>
+            <h2 className="text-xl font-bold text-[#3c4043]">Table {selectedTable.number}</h2>
+            <p className="mt-1 text-sm font-medium text-[#5f6368]">Service and detection details</p>
+          </div>
           <button
             onClick={() => setSelectedTable(null)}
-            className="p-1 hover:bg-gray-100 rounded transition-colors"
+            className="material-button-ghost h-10 w-10 p-0"
           >
-            <X className="w-5 h-5 text-gray-600" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-4 border border-blue-200">
+        <div className="flex-1 space-y-6 overflow-y-auto bg-[#f8f9fa] p-6">
+          <div className="material-panel p-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <div className="text-xs text-blue-700 font-semibold uppercase tracking-wider">
+                <div className="text-xs font-semibold text-[#5f6368]">
                   Status
                 </div>
-                <div className="text-sm font-bold text-blue-900 mt-1">
+                <div className="mt-1 text-sm font-bold text-[#3c4043]">
                   {getTableStatusDisplay(selectedTable.status)}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-blue-700 font-semibold uppercase tracking-wider">
+                <div className="text-xs font-semibold text-[#5f6368]">
                   Occupancy Time
                 </div>
-                <div className="text-sm font-bold text-blue-900 mt-1">
-                  {selectedTable.occupancyTime}m
+                <div className="mt-1 font-mono text-sm font-bold text-[#3c4043]">
+                  {selectedTable.occupancyTime !== undefined
+                    ? `${selectedTable.occupancyTime}m`
+                    : 'N/A'}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-blue-700 font-semibold uppercase tracking-wider">
+                <div className="text-xs font-semibold text-[#5f6368]">
                   Customer ID
                 </div>
-                <div className="text-sm font-mono text-blue-900 mt-1">
-                  {selectedTable.customerId}
+                <div className="mt-1 font-mono text-sm text-[#3c4043]">
+                  {selectedTable.customerId || 'N/A'}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-blue-700 font-semibold uppercase tracking-wider">
+                <div className="text-xs font-semibold text-[#5f6368]">
                   Seated Time
                 </div>
-                <div className="text-xs text-blue-900 mt-1">
+                <div className="mt-1 font-mono text-xs text-[#3c4043]">
                   {selectedTable.seatedTime
                     ? formatDateTime(selectedTable.seatedTime)
+                    : 'N/A'}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-[#5f6368]">
+                  Detection Time
+                </div>
+                <div className="mt-1 font-mono text-xs text-[#3c4043]">
+                  {selectedTable.detectedTime
+                    ? formatDateTime(selectedTable.detectedTime)
                     : 'N/A'}
                 </div>
               </div>
@@ -138,10 +196,10 @@ export const DetailPanel: React.FC = () => {
           </div>
 
           {assignedWaiter && (
-            <div className="border border-gray-200 rounded-lg p-4">
+            <div className="material-panel p-4">
               <div className="flex items-center gap-2 mb-3">
-                <User className="w-5 h-5 text-purple-600" />
-                <h3 className="font-semibold text-gray-900">Assigned Waiter</h3>
+                <User className="w-5 h-5 text-[#00bcd4]" />
+                <h3 className="font-semibold text-[#3c4043]">Assigned Waiter</h3>
               </div>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
@@ -173,10 +231,10 @@ export const DetailPanel: React.FC = () => {
           )}
 
           {tableOrder && (
-            <div className="border border-gray-200 rounded-lg p-4">
+            <div className="material-panel p-4">
               <div className="flex items-center gap-2 mb-3">
-                <ChefHat className="w-5 h-5 text-orange-600" />
-                <h3 className="font-semibold text-gray-900">Order Status</h3>
+                <ChefHat className="w-5 h-5 text-[#fbbc05]" />
+                <h3 className="font-semibold text-[#3c4043]">Order Status</h3>
                 {tableOrder.isDelayed && (
                   <span className="ml-auto px-2 py-1 bg-red-100 text-red-700 text-xs font-semibold rounded">
                     Delayed
@@ -219,12 +277,12 @@ export const DetailPanel: React.FC = () => {
           )}
 
           {/* Quick Actions */}
-          <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
-            <h3 className="font-semibold text-gray-900 mb-3 text-sm">Quick Actions</h3>
+          <div className="material-panel p-4">
+            <h3 className="mb-3 text-sm font-semibold text-[#3c4043]">Quick Actions</h3>
             <div className="grid grid-cols-4 gap-2">
               <button 
                 onClick={() => handleStatusUpdate('customer_detected')}
-                className="flex flex-col items-center gap-1 p-2 rounded hover:bg-white hover:shadow-sm transition-all text-xs text-gray-600 hover:text-blue-600"
+                className="flex flex-col items-center gap-1 rounded-lg border border-[#e8eaed] bg-white p-2 text-xs font-medium text-[#5f6368] transition-all hover:-translate-y-0.5 hover:text-[#4285f4] hover:shadow-[0_2px_12px_rgba(60,64,67,0.08)]"
                 title="Customer Detected"
               >
                 <Eye className="w-5 h-5" />
@@ -232,7 +290,7 @@ export const DetailPanel: React.FC = () => {
               </button>
               <button 
                 onClick={() => handleStatusUpdate('seated')}
-                className="flex flex-col items-center gap-1 p-2 rounded hover:bg-white hover:shadow-sm transition-all text-xs text-gray-600 hover:text-green-600"
+                className="flex flex-col items-center gap-1 rounded-lg border border-[#e8eaed] bg-white p-2 text-xs font-medium text-[#5f6368] transition-all hover:-translate-y-0.5 hover:text-[#34a853] hover:shadow-[0_2px_12px_rgba(60,64,67,0.08)]"
                 title="Seated"
               >
                 <Users className="w-5 h-5" />
@@ -240,7 +298,7 @@ export const DetailPanel: React.FC = () => {
               </button>
               <button 
                 onClick={() => handleStatusUpdate('waiter_arrived')}
-                className="flex flex-col items-center gap-1 p-2 rounded hover:bg-white hover:shadow-sm transition-all text-xs text-gray-600 hover:text-purple-600"
+                className="flex flex-col items-center gap-1 rounded-lg border border-[#e8eaed] bg-white p-2 text-xs font-medium text-[#5f6368] transition-all hover:-translate-y-0.5 hover:text-[#00bcd4] hover:shadow-[0_2px_12px_rgba(60,64,67,0.08)]"
                 title="Waiter Arrived"
               >
                 <CheckCircle className="w-5 h-5" />
@@ -248,7 +306,7 @@ export const DetailPanel: React.FC = () => {
               </button>
               <button 
                 onClick={() => handleStatusUpdate('order_placed')}
-                className="flex flex-col items-center gap-1 p-2 rounded hover:bg-white hover:shadow-sm transition-all text-xs text-gray-600 hover:text-orange-600"
+                className="flex flex-col items-center gap-1 rounded-lg border border-[#e8eaed] bg-white p-2 text-xs font-medium text-[#5f6368] transition-all hover:-translate-y-0.5 hover:text-[#fbbc05] hover:shadow-[0_2px_12px_rgba(60,64,67,0.08)]"
                 title="Order Placed"
               >
                 <FileText className="w-5 h-5" />
@@ -256,7 +314,7 @@ export const DetailPanel: React.FC = () => {
               </button>
               <button 
                 onClick={() => handleStatusUpdate('preparing')}
-                className="flex flex-col items-center gap-1 p-2 rounded hover:bg-white hover:shadow-sm transition-all text-xs text-gray-600 hover:text-red-600"
+                className="flex flex-col items-center gap-1 rounded-lg border border-[#e8eaed] bg-white p-2 text-xs font-medium text-[#5f6368] transition-all hover:-translate-y-0.5 hover:text-[#ea4335] hover:shadow-[0_2px_12px_rgba(60,64,67,0.08)]"
                 title="Preparing"
               >
                 <Flame className="w-5 h-5" />
@@ -264,7 +322,7 @@ export const DetailPanel: React.FC = () => {
               </button>
               <button 
                 onClick={() => handleStatusUpdate('ready')}
-                className="flex flex-col items-center gap-1 p-2 rounded hover:bg-white hover:shadow-sm transition-all text-xs text-gray-600 hover:text-amber-600"
+                className="flex flex-col items-center gap-1 rounded-lg border border-[#e8eaed] bg-white p-2 text-xs font-medium text-[#5f6368] transition-all hover:-translate-y-0.5 hover:text-[#fbbc05] hover:shadow-[0_2px_12px_rgba(60,64,67,0.08)]"
                 title="Food Ready"
               >
                 <Package className="w-5 h-5" />
@@ -272,7 +330,7 @@ export const DetailPanel: React.FC = () => {
               </button>
               <button 
                 onClick={() => handleStatusUpdate('served')}
-                className="flex flex-col items-center gap-1 p-2 rounded hover:bg-white hover:shadow-sm transition-all text-xs text-gray-600 hover:text-green-600"
+                className="flex flex-col items-center gap-1 rounded-lg border border-[#e8eaed] bg-white p-2 text-xs font-medium text-[#5f6368] transition-all hover:-translate-y-0.5 hover:text-[#34a853] hover:shadow-[0_2px_12px_rgba(60,64,67,0.08)]"
                 title="Served"
               >
                 <CheckCheck className="w-5 h-5" />
@@ -280,7 +338,7 @@ export const DetailPanel: React.FC = () => {
               </button>
               <button 
                 onClick={() => handleStatusUpdate('available')}
-                className="flex flex-col items-center gap-1 p-2 rounded hover:bg-white hover:shadow-sm transition-all text-xs text-gray-600 hover:text-gray-900"
+                className="flex flex-col items-center gap-1 rounded-lg border border-[#e8eaed] bg-white p-2 text-xs font-medium text-[#5f6368] transition-all hover:-translate-y-0.5 hover:text-[#3c4043] hover:shadow-[0_2px_12px_rgba(60,64,67,0.08)]"
                 title="Clear Table"
               >
                 <Trash2 className="w-5 h-5" />
@@ -290,19 +348,19 @@ export const DetailPanel: React.FC = () => {
           </div>
 
           <div>
-            <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-              <Clock className="w-5 h-5 text-blue-600" />
+            <h3 className="mb-4 flex items-center gap-2 font-semibold text-[#3c4043]">
+              <Clock className="w-5 h-5 text-[#4285f4]" />
               Service Timeline
             </h3>
-            <TimelineView events={timeline} />
+            <TimelineView events={tableTimeline} />
           </div>
         </div>
 
-        <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 flex gap-3">
-          <button className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors text-sm">
+        <div className="flex gap-3 border-t border-[#e8eaed] bg-white px-6 py-4">
+          <button className="material-button-primary flex-1">
             Notify Waiter
           </button>
-          <button className="flex-1 px-4 py-2 bg-amber-100 text-amber-700 rounded-lg font-medium hover:bg-amber-200 transition-colors text-sm">
+          <button className="material-button-ghost flex-1 text-[#9a6700]">
             Priority
           </button>
         </div>

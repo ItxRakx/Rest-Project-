@@ -2,13 +2,84 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    --brand-blue: #4285f4;
+    --brand-red: #ea4335;
+    --brand-yellow: #fbbc05;
+    --brand-green: #34a853;
+    --brand-cyan: #00bcd4;
+    --surface: #ffffff;
+    --surface-muted: #f8f9fa;
+    --ink: #3c4043;
+    --ink-muted: #5f6368;
+    --line: #e8eaed;
+    --shadow-material: 0 2px 12px rgba(60, 64, 67, 0.08);
+    --shadow-material-hover: 0 8px 24px rgba(60, 64, 67, 0.12);
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100dvh;
+    background:
+      linear-gradient(135deg, rgba(66, 133, 244, 0.08), transparent 28%),
+      linear-gradient(315deg, rgba(52, 168, 83, 0.08), transparent 26%),
+      var(--surface-muted);
+    color: var(--ink);
+    font-family: Roboto, Arial, sans-serif;
+  }
+}
+
 @layer components {
   .animate-slide-in-right {
     animation: slideInRight 0.3s ease-out;
   }
 
+  .animate-modal-in {
+    animation: modalIn 0.22s ease-out;
+  }
+
   .animate-pulse-soft {
     animation: pulseSoft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  .material-panel {
+    @apply bg-white border border-[#e8eaed] shadow-[0_2px_12px_rgba(60,64,67,0.08)] rounded-lg;
+  }
+
+  .material-panel-hover {
+    @apply transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(60,64,67,0.12)];
+  }
+
+  .material-button {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-all duration-200 ease-out active:translate-y-px;
+  }
+
+  .material-button-primary {
+    @apply material-button bg-[#4285f4] text-white shadow-[0_2px_8px_rgba(66,133,244,0.28)] hover:bg-[#3367d6] hover:shadow-[0_6px_18px_rgba(66,133,244,0.28)];
+  }
+
+  .material-button-ghost {
+    @apply material-button border border-[#e8eaed] bg-white text-[#3c4043] hover:bg-[#f8f9fa] hover:text-[#4285f4];
+  }
+
+  .ai-gradient-bar {
+    background: linear-gradient(90deg, #4285f4, #00bcd4, #34a853, #fbbc05);
+  }
+
+  .ai-loading-animation {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .ai-loading-animation::after {
+    animation: shimmer 1.8s ease-in-out infinite;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+    content: "";
+    inset: 0;
+    position: absolute;
+    transform: translateX(-100%);
   }
 }
 
@@ -23,6 +94,17 @@
   }
 }
 
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @keyframes pulseSoft {
   0%,
   100% {
@@ -30,6 +112,34 @@
   }
   50% {
     opacity: 0.7;
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInCenter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 10px)) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
   }
 }
 

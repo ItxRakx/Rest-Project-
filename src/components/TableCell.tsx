@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users } from 'lucide-react';
+import { Armchair, Utensils, UsersRound } from 'lucide-react';
 import { Table } from '../types';
 
 interface TableCellProps {
@@ -7,71 +7,75 @@ interface TableCellProps {
   isHovered: boolean;
 }
 
-const getStatusColor = (status: string) => {
-  switch (status) {
-    case 'available':
-      return { bg: 'bg-green-500', hover: 'hover:bg-green-600' };
-    case 'occupied':
-      return { bg: 'bg-yellow-500', hover: 'hover:bg-yellow-600' };
-    case 'in-progress':
-      return { bg: 'bg-blue-500', hover: 'hover:bg-blue-600' };
-    case 'delayed':
-      return { bg: 'bg-red-500', hover: 'hover:bg-red-600' };
-    default:
-      return { bg: 'bg-gray-500', hover: 'hover:bg-gray-600' };
-  }
-};
-
-const getStatusLabel = (status: string) => {
-  switch (status) {
-    case 'available':
-      return 'Available';
-    case 'occupied':
-      return 'Occupied';
-    case 'in-progress':
-      return 'In Progress';
-    case 'delayed':
-      return 'Delayed';
-    default:
-      return 'Unknown';
-  }
-};
+const statusStyles = {
+  available: {
+    label: 'Available',
+    accent: 'bg-[#34a853]',
+    surface: 'bg-[#34a853]/10',
+    text: 'text-[#137333]',
+    border: 'border-[#34a853]/30',
+  },
+  occupied: {
+    label: 'Occupied',
+    accent: 'bg-[#fbbc05]',
+    surface: 'bg-[#fbbc05]/15',
+    text: 'text-[#9a6700]',
+    border: 'border-[#fbbc05]/35',
+  },
+  empty: {
+    label: 'Empty',
+    accent: 'bg-[#4285f4]',
+    surface: 'bg-[#4285f4]/10',
+    text: 'text-[#1967d2]',
+    border: 'border-[#4285f4]/30',
+  },
+  'in-progress': {
+    label: 'Empty',
+    accent: 'bg-[#4285f4]',
+    surface: 'bg-[#4285f4]/10',
+    text: 'text-[#1967d2]',
+    border: 'border-[#4285f4]/30',
+  },
+  delayed: {
+    label: 'Delayed',
+    accent: 'bg-[#ea4335]',
+    surface: 'bg-[#ea4335]/10',
+    text: 'text-[#c5221f]',
+    border: 'border-[#ea4335]/30',
+  },
+} as const;
 
 const TableCell: React.FC<TableCellProps> = ({ table, isHovered }) => {
-  const { bg, hover } = getStatusColor(table.status);
-  const statusLabel = getStatusLabel(table.status);
+  const style = statusStyles[table.status] || statusStyles.available;
 
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className="flex flex-col items-center">
       <div
-        className={`relative w-20 h-20 rounded-lg ${bg} ${hover} transition-colors duration-200 shadow-lg flex items-center justify-center cursor-pointer transform transition-transform ${
-          isHovered ? 'scale-105' : ''
-        }`}
+        className={`relative h-28 w-28 rounded-lg border bg-white p-3 shadow-[0_2px_12px_rgba(60,64,67,0.08)] transition-all duration-200 ${
+          style.border
+        } ${isHovered ? 'shadow-[0_8px_24px_rgba(60,64,67,0.14)]' : ''}`}
       >
-        <div className="text-center">
-          <div className="text-white font-bold text-lg">{table.number}</div>
-          {table.status !== 'available' && (
-            <Users className="w-4 h-4 text-white mx-auto mt-1 opacity-75" />
-          )}
+        <div className={`absolute left-0 top-4 h-10 w-1 rounded-r ${style.accent}`} />
+        <div className="flex items-start justify-between">
+          <div>
+            <div className="text-[11px] font-semibold uppercase text-[#5f6368]">Table</div>
+            <div className="font-mono text-xl font-bold leading-none text-[#3c4043]">{table.number}</div>
+          </div>
+          <div className={`flex h-7 w-7 items-center justify-center rounded-lg ${style.surface} ${style.text}`}>
+            <UsersRound className="h-3.5 w-3.5" />
+          </div>
         </div>
 
-        {isHovered && (
-          <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-3 py-2 rounded-md text-xs whitespace-nowrap shadow-lg z-10">
-            <div className="font-semibold">{table.number}</div>
-            <div className="text-gray-300 text-xs">{statusLabel}</div>
-            {table.occupancyTime && (
-              <div className="text-gray-300 text-xs">
-                {table.occupancyTime}m seated
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-      <div className="text-center">
-        <div className="text-xs font-medium text-gray-700 uppercase tracking-wider">
-          {table.number}
+        <div className="relative mx-auto mt-3 h-10 w-16">
+          <div className={`absolute left-1/2 top-1/2 h-7 w-11 -translate-x-1/2 -translate-y-1/2 rounded-lg border ${style.border} bg-white shadow-inner`} />
+          <div className={`absolute left-1/2 top-1/2 h-4 w-7 -translate-x-1/2 -translate-y-1/2 rounded-md ${style.surface}`} />
+          <Armchair className={`absolute left-1/2 top-0 h-3.5 w-3.5 -translate-x-1/2 ${style.text}`} />
+          <Armchair className={`absolute bottom-0 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rotate-180 ${style.text}`} />
+          <Armchair className={`absolute left-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 -rotate-90 ${style.text}`} />
+          <Armchair className={`absolute right-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 rotate-90 ${style.text}`} />
+          <Utensils className={`absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 ${style.text}`} />
         </div>
-        <div className="text-xs text-gray-500 mt-1">{statusLabel}</div>
+
       </div>
     </div>
   );

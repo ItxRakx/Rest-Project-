@@ -1,4 +1,4 @@
-export type TableStatus = 'available' | 'occupied' | 'in-progress' | 'delayed';
+export type TableStatus = 'available' | 'occupied' | 'empty' | 'in-progress' | 'delayed';
 export type CameraStatus = 'live' | 'recorded' | 'offline';
 export type OrderStatus = 'queued' | 'preparing' | 'ready' | 'delivered' | 'delayed';
 export type AlertSeverity = 'critical' | 'warning' | 'info';
@@ -9,6 +9,7 @@ export interface Table {
   status: TableStatus;
   customerId?: string;
   waiterId?: string;
+  detectedTime?: Date;
   seatedTime?: Date;
   orderId?: string;
   x: number;
@@ -91,6 +92,7 @@ export interface TimelineEvent {
   timestamp: Date;
   description: string;
   durationFromPrevious?: number;
+  tableId?: number;
 }
 
 export interface RestaurantMetrics {
@@ -108,10 +110,73 @@ export interface RestaurantMetrics {
   currentOccupancy: number;
 }
 
+export interface DashboardKpi<T = string | number> {
+  value: T | null;
+  available: boolean;
+  reason?: string;
+  unit?: string;
+  tableId?: number;
+  orderCount?: number;
+  detail?: string;
+}
+
+export interface HomeDashboardData {
+  database: string;
+  generatedAt: string;
+  tableCount: number;
+  tables: string[];
+  kpis: {
+    todaysTotalOrdersTaken: DashboardKpi<number>;
+    todaysTotalFoodDelivered: DashboardKpi<number>;
+    averageServiceTime: DashboardKpi<number>;
+    busiestTable: DashboardKpi<string>;
+    occupiedTables: DashboardKpi<number>;
+    vacantTables: DashboardKpi<number>;
+    delayedServiceEvents: DashboardKpi<number>;
+    activeCamera: DashboardKpi<string>;
+  };
+}
+
 export interface SpatialObject {
   id: string | number;
   x: number;
   y: number;
   type: 'human' | 'object' | 'other' | 'manager' | 'customer' | 'waiter';
   label?: string;
+}
+
+export type DataQualitySeverity = 'info' | 'warning' | 'critical';
+export type DataQualityStatus = 'open' | 'resolved' | 'ignored';
+
+export interface DataQualityFlag {
+  id: number;
+  module_name: string;
+  severity: DataQualitySeverity;
+  flag_type: string;
+  message: string;
+  source_table?: string | null;
+  source_row_id?: string | null;
+  table_id?: number | null;
+  camera_id?: string | null;
+  event_id?: string | null;
+  status: DataQualityStatus;
+  metadata: Record<string, unknown>;
+  created_at: string;
+  resolved_at?: string | null;
+}
+
+export interface DataQualityModuleSummary {
+  module_name: string;
+  open_count: number;
+  critical_count: number;
+  warning_count: number;
+  info_count: number;
+  last_flagged_at?: string | null;
+}
+
+export interface DataQualityResponse {
+  generatedAt: string;
+  summary: DataQualityModuleSummary[];
+  flags: DataQualityFlag[];
+  insertedFlags?: number;
 }

@@ -27,3 +27,4 @@ public/*.mp4
 public/*.mov
 
 .vercel
+.bolt

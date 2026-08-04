@@ -78,7 +78,7 @@ export const DashboardVideoPlayer: React.FC<DashboardVideoPlayerProps> = ({
     const video = videoRef.current;
     if (video && src && src !== lastSrcRef.current) {
       const startTime = performance.now();
-      console.log(`[VideoPlayer] Source switching from ${lastSrcRef.current} to: ${src}`);
+      console.log(`[DashboardVideoPlayer] Source switching from ${lastSrcRef.current} to: ${src}`);
       
       // Stop previous video download to free up bandwidth
       video.pause();
@@ -95,14 +95,14 @@ export const DashboardVideoPlayer: React.FC<DashboardVideoPlayerProps> = ({
       
       const onCanPlay = () => {
         const duration = performance.now() - startTime;
-        console.log(`[VideoPlayer] Ready to play ${src} (Loaded in ${duration.toFixed(2)}ms)`);
+        console.log(`[DashboardVideoPlayer] Ready to play ${src} (Loaded in ${duration.toFixed(2)}ms)`);
         setIsLoading(false);
         setIsBuffering(false);
         
         if (isPlaying) {
           video.play().catch(e => {
             if (e.name !== 'AbortError') {
-              console.warn('[VideoPlayer] Play failed after switch:', e);
+              console.warn('[DashboardVideoPlayer] Play failed after switch:', e);
             }
           });
         }
@@ -184,7 +184,7 @@ export const DashboardVideoPlayer: React.FC<DashboardVideoPlayerProps> = ({
       if (isPlaying) {
         videoRef.current.play().catch(e => {
           if (e.name !== 'AbortError') {
-            console.warn('[VideoPlayer] Playback failed:', e);
+            console.warn('[DashboardVideoPlayer] Playback failed:', e);
             setIsPlaying(false);
           }
         });

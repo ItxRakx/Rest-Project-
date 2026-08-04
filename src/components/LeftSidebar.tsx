@@ -57,27 +57,44 @@ export const LeftSidebar: React.FC = () => {
   const unResolvedAlerts = alerts.filter((a) => !a.resolved);
 
   return (
-    <div 
-      className={`${isCollapsed ? 'w-12 px-2' : 'w-80 px-4'} bg-white border-r border-gray-200 h-full flex flex-col transition-all duration-300 ease-in-out relative flex-shrink-0`}
+    <aside 
+      className={`${isCollapsed ? 'w-14 px-2' : 'w-80 px-4'} relative flex h-full flex-shrink-0 flex-col border-r border-[#e8eaed] bg-white/82 backdrop-blur-xl transition-all duration-300 ease-out`}
     >
       <div className="absolute -right-3 top-6 flex flex-col gap-2 z-10">
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="bg-white border border-gray-200 rounded-full p-1.5 shadow-md hover:bg-gray-50 text-gray-600 hover:text-blue-600 transition-colors"
+          className="rounded-lg border border-[#e8eaed] bg-white p-1.5 text-[#5f6368] shadow-[0_2px_12px_rgba(60,64,67,0.08)] transition-all hover:-translate-y-0.5 hover:text-[#4285f4]"
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
         <button
           onClick={() => setShowAlerts(!showAlerts)}
-          className={`bg-white border border-gray-200 rounded-full p-1.5 shadow-md hover:bg-gray-50 transition-colors ${showAlerts ? 'text-blue-600' : 'text-gray-400'}`}
+          className={`rounded-lg border border-[#e8eaed] bg-white p-1.5 shadow-[0_2px_12px_rgba(60,64,67,0.08)] transition-all hover:-translate-y-0.5 ${showAlerts ? 'text-[#4285f4]' : 'text-[#5f6368]'}`}
           title={showAlerts ? "Hide Alert Badges" : "Show Alert Badges"}
         >
           {showAlerts ? <Bell size={16} /> : <BellOff size={16} />}
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto overflow-x-hidden space-y-4 mt-2 py-4 custom-scrollbar">
+      <div className="custom-scrollbar mt-2 flex-1 space-y-4 overflow-y-auto overflow-x-hidden py-4">
+        {!isCollapsed && (
+          <div className="rounded-lg border border-[#e8eaed] bg-[#f8f9fa] p-4">
+            <div className="text-xs font-semibold uppercase text-[#5f6368]">Live Load</div>
+            <div className="mt-2 flex items-end justify-between">
+              <div className="text-3xl font-bold text-[#3c4043]">{metrics.currentOccupancy}</div>
+              <div className="text-sm font-medium text-[#5f6368]">of {metrics.totalCapacity} seats</div>
+            </div>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-white">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#4285f4] via-[#00bcd4] to-[#34a853] transition-all duration-300"
+                style={{
+                  width: `${metrics.totalCapacity ? (metrics.currentOccupancy / metrics.totalCapacity) * 100 : 0}%`,
+                }}
+              />
+            </div>
+          </div>
+        )}
         <SidebarItem 
           icon={AlertCircle} 
           label="Critical Alerts" 
@@ -220,7 +237,7 @@ export const LeftSidebar: React.FC = () => {
             </div>
         </SidebarItem>
       </div>
-    </div>
+    </aside>
   );
 };
 
@@ -250,14 +267,14 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
       <div className="relative group">
         <button
           onClick={onClick}
-          className="w-full p-2 flex justify-center hover:bg-gray-100 rounded-lg transition-colors"
+          className="flex w-full justify-center rounded-lg p-2 transition-colors hover:bg-[#f8f9fa]"
         >
-          <Icon className={`w-6 h-6 ${count && count > 0 && showAlerts ? 'text-red-600' : 'text-gray-600'}`} />
+          <Icon className={`w-6 h-6 ${count && count > 0 && showAlerts ? 'text-[#ea4335]' : 'text-[#5f6368]'}`} />
           {count !== undefined && count > 0 && showAlerts && (
             <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
           )}
         </button>
-        <div className="absolute left-full top-0 ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap z-50 transition-opacity">
+        <div className="pointer-events-none absolute left-full top-0 z-50 ml-2 whitespace-nowrap rounded-lg bg-[#3c4043] px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100">
           {label} {count !== undefined && `(${count})`}
         </div>
       </div>
@@ -265,19 +282,21 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
   }
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm transition-all duration-300">
+    <div className="material-panel overflow-hidden transition-all duration-300">
       <button
         onClick={(e) => {
           e.stopPropagation(); // Stop bubbling just in case
           onClick();
         }}
-        className="w-full px-4 py-3 flex items-center justify-between bg-gradient-to-r from-gray-50 to-white hover:from-gray-100 border-b border-gray-200 transition-colors"
+        className="flex w-full items-center justify-between border-b border-[#e8eaed] bg-white px-4 py-3 transition-colors hover:bg-[#f8f9fa]"
       >
         <div className="flex items-center gap-2">
-          <Icon className={`w-5 h-5 ${count && count > 0 && showAlerts ? 'text-red-600' : 'text-blue-600'}`} />
-          <h3 className="font-semibold text-gray-900">{label}</h3>
+          <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${count && count > 0 && showAlerts ? 'bg-[#ea4335]/10 text-[#ea4335]' : 'bg-[#4285f4]/10 text-[#4285f4]'}`}>
+            <Icon className="h-4 w-4" />
+          </div>
+          <h3 className="font-semibold text-[#3c4043]">{label}</h3>
           {count !== undefined && (
-            <span className={`ml-2 px-2 py-0.5 text-xs font-bold rounded ${count > 0 && showAlerts ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600'}`}>
+            <span className={`ml-2 rounded px-2 py-0.5 text-xs font-bold ${count > 0 && showAlerts ? 'bg-[#ea4335]/10 text-[#ea4335]' : 'bg-[#f8f9fa] text-[#5f6368]'}`}>
               {count}
             </span>
           )}

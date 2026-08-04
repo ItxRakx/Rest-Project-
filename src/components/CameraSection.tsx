@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Camera, ChevronDown, ChevronRight } from 'lucide-react';
+import { Camera, ChevronDown, ChevronRight, Radio, Video } from 'lucide-react';
 import { DashboardVideoPlayer } from './DashboardVideoPlayer';
 import { usePlayback } from '../contexts/PlaybackContext';
 
@@ -39,21 +39,26 @@ export const CameraSection: React.FC = () => {
   }, [setPlaybackView]);
 
   return (
-    <div className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden flex flex-col h-full">
+    <section className="material-panel flex w-full flex-col overflow-hidden">
       {/* Header matching FloorPlan for alignment */}
       <button 
         onClick={() => setIsMainVideoExpanded(!isMainVideoExpanded)}
-        className="w-full px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-gray-50 to-white flex items-center justify-between flex-shrink-0 hover:bg-gray-50 transition-colors focus:outline-none group"
+        className="group flex w-full flex-shrink-0 items-center justify-between border-b border-[#e8eaed] bg-white px-5 py-4 text-left transition-colors hover:bg-[#f8f9fa] focus:outline-none"
       >
-        <div className="text-left">
-          <h2 className="text-lg font-semibold text-gray-900 group-hover:text-blue-600 transition-colors">Surveillance</h2>
-          <p className="text-sm text-gray-600 mt-1">Main Camera Feed</p>
+        <div className="flex items-center gap-4">
+          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#00bcd4]/10 text-[#008ba3]">
+            <Video className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-xl font-bold text-[#3c4043] transition-colors group-hover:text-[#4285f4]">Surveillance</h2>
+            <p className="mt-1 text-sm font-medium text-[#5f6368]">Main Camera Feed</p>
+          </div>
         </div>
-        {isMainVideoExpanded ? <ChevronDown className="text-gray-500 group-hover:text-blue-600" /> : <ChevronRight className="text-gray-500 group-hover:text-blue-600" />}
+        {isMainVideoExpanded ? <ChevronDown className="text-[#5f6368] group-hover:text-[#4285f4]" /> : <ChevronRight className="text-[#5f6368] group-hover:text-[#4285f4]" />}
       </button>
 
-      <div className="flex-1 flex flex-col bg-gray-50 overflow-hidden min-h-0">
-        <div className={`w-full bg-black relative flex-shrink-0 transition-all duration-300 ease-in-out overflow-hidden ${isMainVideoExpanded ? 'h-[60vh] opacity-100' : 'h-0 opacity-0'}`}>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#f8f9fa]">
+        <div className={`relative w-full flex-shrink-0 overflow-hidden bg-[#202124] transition-all duration-300 ease-out ${isMainVideoExpanded ? 'h-[520px] max-h-[62vh] opacity-100' : 'h-0 opacity-0'}`}>
           <DashboardVideoPlayer 
             src={selectedCameraSrc}
             showControls={true}
@@ -64,13 +69,17 @@ export const CameraSection: React.FC = () => {
             onPause={pause}
             onSeek={(t) => seek(t * 1000)} // Convert s to ms
           />
+          <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-2 rounded-lg border border-white/15 bg-[#202124]/70 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
+            <Radio className="h-3.5 w-3.5 text-[#34a853]" />
+            Live Feed
+          </div>
         </div>
         
         {/* Live Camera Feeds - Repositioned below video player */}
-        <div className="p-4 flex-shrink-0 overflow-y-auto">
+        <div className="flex-shrink-0 overflow-y-auto p-4">
            <button 
              onClick={() => setIsCameraGridExpanded(!isCameraGridExpanded)}
-             className="w-full flex items-center justify-between text-sm font-semibold text-gray-700 mb-3 hover:text-blue-600 transition-colors focus:outline-none"
+             className="mb-3 flex w-full items-center justify-between rounded-lg border border-[#e8eaed] bg-white px-3 py-2 text-sm font-semibold text-[#3c4043] shadow-[0_2px_8px_rgba(60,64,67,0.06)] transition-colors hover:text-[#4285f4] focus:outline-none"
            >
              <div className="flex items-center gap-2">
                {isCameraGridExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
@@ -79,18 +88,18 @@ export const CameraSection: React.FC = () => {
                    Live Camera Feeds
                  </div>
              </div>
-             <span className="text-xs font-normal text-gray-500">
+             <span className="text-xs font-medium text-[#5f6368]">
                {isCameraGridExpanded ? 'Collapse' : 'Expand'}
              </span>
            </button>
            
-           <div className={`grid grid-cols-3 gap-3 transition-all duration-300 ease-in-out overflow-hidden ${isCameraGridExpanded ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}>
-             {cameras.map((cam, i) => (
+           <div className={`grid grid-cols-2 gap-3 overflow-hidden transition-all duration-300 ease-out sm:grid-cols-3 ${isCameraGridExpanded ? 'max-h-[820px] opacity-100' : 'max-h-0 opacity-0'}`}>
+             {cameras.map((cam) => (
                <div 
                  key={cam.id} 
                  onClick={() => setSelectedCameraSrc(cam.src)}
-                 className={`aspect-video bg-gray-900 rounded-lg flex items-center justify-center relative overflow-hidden group border shadow-sm cursor-pointer transition-all ${
-                   selectedCameraSrc === cam.src ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-gray-700 hover:border-gray-500'
+                 className={`group relative flex aspect-video cursor-pointer items-center justify-center overflow-hidden rounded-lg border bg-[#202124] shadow-[0_2px_12px_rgba(60,64,67,0.08)] transition-all hover:-translate-y-0.5 ${
+                   selectedCameraSrc === cam.src ? 'border-[#4285f4] ring-2 ring-[#4285f4]/20' : 'border-[#3c4043] hover:border-[#00bcd4]'
                  }`}
                >
                  <DashboardVideoPlayer 
@@ -105,15 +114,15 @@ export const CameraSection: React.FC = () => {
                      selectedCameraSrc === cam.src ? 'opacity-100' : 'opacity-60 group-hover:opacity-100'
                    }`}
                  />
-                 <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-[2px] px-1.5 py-0.5 rounded text-[10px] text-white font-mono border border-white/10 z-10">
+                 <div className="absolute left-2 top-2 z-10 rounded bg-[#202124]/70 px-1.5 py-0.5 font-mono text-[10px] text-white backdrop-blur-[2px]">
                    CAM-{String(cam.id).padStart(2, '0')}
                  </div>
-                 <div className="absolute bottom-2 right-2 w-2 h-2 rounded-full bg-green-500 animate-pulse z-10"></div>
+                 <div className="absolute bottom-2 right-2 z-10 h-2 w-2 animate-pulse rounded-full bg-[#34a853]"></div>
                </div>
              ))}
            </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 };
